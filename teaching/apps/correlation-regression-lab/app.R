@@ -159,6 +159,81 @@ f_inference_plot <- function(observed,df1,df2,p_value){
   tags$figcaption(tags$small('陰影為右尾拒絕區（α = .05）。紅線為觀察 F',
    if(observed>right)'，數值超出圖示範圍，標在右緣','。')))
 }
+coefficient_inference_plot <- function(index,label,estimate,se,observed,p_value,ci,df){
+ title<-paste0('b',index,'｜',label)
+ if(!all(is.finite(c(estimate,se,observed,p_value,ci)))||se<=0)
+  return(tags$figure(class='coefficient-inference-card',tags$figcaption(strong(title)),p('此係數無法計算 t 檢定。')))
+ cv<-qt(.975,df)
+ limit<-max(4,cv*1.55)
+ x<-function(t)30+300*(t+limit)/(2*limit)
+ y<-function(t)114-75*dt(t,df)/dt(0,df)
+ path<-function(from,to){
+  values<-seq(from,to,length.out=161)
+  paste(sprintf('%.2f,%.2f',x(values),y(values)),collapse='L')
+ }
+ tail<-function(from,to)paste0('M',x(from),',114L',path(from,to),'V114Z')
+ marker<-x(max(-limit,min(limit,observed)))
+ bounds<-range(0,ci,estimate)
+ padding<-diff(bounds)*.12
+ bounds<-bounds+c(-padding,padding)
+ bx<-function(b)30+300*(b-bounds[1])/diff(bounds)
+ text_at<-function(x,y,label,...)tags$text(x=x,y=y,`text-anchor`='middle',label,...)
+ excludes_zero<-ci[1]>0||ci[2]<0
+ tags$figure(class='coefficient-inference-card',
+  tags$figcaption(strong(title)),
+  tags$svg(viewBox='0 0 360 255',width='100%',role='img',
+   `aria-label`=paste0(title,'，t(',df,') = ',num(observed),'，p = ',format.pval(p_value,digits=4),
+    '，95% 信賴區間 [',paste(num(ci),collapse=', '),']'),
+   tags$path(d=tail(-limit,-cv),fill='#dce3fa'),
+   tags$path(d=tail(cv,limit),fill='#dce3fa'),
+   tags$path(d=tail(-limit,-min(abs(observed),limit)),fill='#edba76'),
+   tags$path(d=tail(min(abs(observed),limit),limit),fill='#edba76'),
+   tags$path(d=paste0('M',path(-limit,limit)),fill='none',stroke='#34535d',`stroke-width`=2),
+   tags$line(x1=30,x2=330,y1=114,y2=114,stroke='#9bb1b5'),
+   lapply(c(-cv,cv),function(v)tags$line(x1=x(v),x2=x(v),y1=y(v),y2=121,stroke='#334fbb',`stroke-width`=2)),
+   tags$line(x1=marker,x2=marker,y1=43,y2=114,stroke='#c63e40',`stroke-width`=2),
+   tags$g(`font-size`=11,fill='#173b44',
+    text_at(180,19,paste0('H₀：β',index,' = 0　｜　t(',df,')')),
+    text_at(180,35,paste0('t = ',num(observed),'　p = ',format.pval(p_value,digits=4)),fill='#b43236'),
+    text_at(180,76,'1 − α = .95'),
+    text_at(68,95,'α/2 = .025',fill='#334fbb'),text_at(292,95,'α/2 = .025',fill='#334fbb'),
+    text_at(x(-cv),136,num(-cv)),text_at(180,136,'0'),text_at(x(cv),136,num(cv)),
+    text_at(180,158,paste0('橘色雙尾面積 p；每尾 p/2 = ',format.pval(p_value/2,digits=3)),fill='#98601c'),
+    text_at(180,180,paste0('95% CI（b 原始尺度）｜',if(excludes_zero)'未包含 0' else '包含 0'))),
+   tags$line(x1=bx(0),x2=bx(0),y1=188,y2=223,stroke='#9bb1b5',`stroke-dasharray`='3 3'),
+   tags$line(x1=bx(ci[1]),x2=bx(ci[2]),y1=205,y2=205,stroke='#176f7a',`stroke-width`=3),
+   lapply(ci,function(v)tags$line(x1=bx(v),x2=bx(v),y1=199,y2=211,stroke='#176f7a',`stroke-width`=2)),
+   tags$circle(cx=bx(estimate),cy=205,r=4,fill='#c63e40'),
+   tags$g(`font-size`=11,fill='#173b44',
+    text_at(bx(ci[1]),233,num(ci[1])),text_at(bx(ci[2]),233,num(ci[2])),
+    text_at(bx(0),250,'0'),text_at(180,194,paste0('b = ',num(estimate))))),
+  if(abs(observed)>limit)tags$small('觀察 t 超出圖示範圍，紅線標於邊界；p 依實際 t 計算。'))
+}
+
+collinearity_venn <- function(j,label,others,r2,tolerance){
+ # Each SVG has its own clipping path, including when several results coexist.
+ clip_id<-paste0('venn-',paste(sample(c(letters,0:9),16,replace=TRUE),collapse=''))
+ tags$figure(class='collinearity-venn',hidden=if(j!=1L)'hidden' else NULL,
+  tags$figcaption(strong(paste0('X',j,'：',label))),
+  tags$svg(viewBox='0 0 360 240',role='img',width='100%',`aria-label`=paste0(label,'與其他解釋欄重疊的變異比例 R²ⱼ = ',num(r2)),
+   tags$defs(tags$clipPath(id=clip_id,tags$circle(cx=130,cy=108,r=77))),
+   tags$circle(cx=230,cy=108,r=77,fill='#eee8f7',stroke='#7951a3',`stroke-width`=2),
+   tags$circle(cx=130,cy=108,r=77,fill='#e5f4ee',stroke='#24866b',`stroke-width`=2),
+   tags$g(class='venn-overlap',tabindex='0',role='img',`aria-label`=paste0('R²ⱼ = ',num(r2),'；允差 = ',num(tolerance)),
+    tags$circle(cx=230,cy=108,r=77,`clip-path`=paste0('url(#',clip_id,')'),fill='#d69a37'),
+    tags$title(paste0('R²ⱼ = ',num(r2),'；允差 = 1 − R²ⱼ = ',num(tolerance))),
+    tags$g(class='venn-tooltip',
+     tags$rect(x=82,y=191,width=196,height=40,rx=6,fill='#173b44'),
+     tags$text(x=180,y=208,`text-anchor`='middle',fill='white',`font-size`=12,paste0('R²ⱼ = ',num(r2))),
+     tags$text(x=180,y=224,`text-anchor`='middle',fill='white',`font-size`=12,paste0('允差 = 1 − R²ⱼ = ',num(tolerance))))),
+   tags$g(`font-size`=13,fill='#173b44',`text-anchor`='middle',`pointer-events`='none',
+    tags$text(x=104,y=105,paste0('X',j)),tags$text(x=104,y=124,'允差'),
+    tags$text(x=255,y=105,'其他'),tags$text(x=255,y=124,'解釋欄'),
+    tags$text(x=180,y=112,'R²ⱼ'))),
+  p(tags$small('其他解釋欄：',paste(others,collapse='、'),'。重疊部分是 X',j,' 可由其餘解釋欄共同解釋的變異；左側未重疊部分為允差。')),
+  p(tags$small('滑鼠移到重疊區或以 Tab 聚焦可查看數值。圓面積為概念示意，未依比例繪製。')))
+}
+
 display_collinearity <- function(fit,labels){
  v<-vif_table(fit)
  if(is.null(v))return(NULL)
@@ -169,9 +244,18 @@ display_collinearity <- function(fit,labels){
  tagList(
   h4('共線性診斷'),
   p('逐一把某個解釋欄當成結果，用其他解釋欄做輔助迴歸。R²ⱼ 表示該欄的變異有多少比例可由其他欄解釋。'),
-  show_table(data.frame(變數=names_x,`輔助迴歸 R²ⱼ`=num(auxiliary_r2),
+  div(class='collinearity-layout',
+  div(class='collinearity-table',show_table(data.frame(變數=names_x,`輔助迴歸 R²ⱼ`=num(auxiliary_r2),
    允差=num(v$允差),VIF=num(v$VIF),嚴重程度=severity,check.names=FALSE),
-   row_class=unname(severity_class[severity])),
+   row_class=unname(severity_class[severity]),cell=function(i,j){
+    value<-list(names_x,num(auxiliary_r2),num(v$允差),num(v$VIF),severity)[[j]][i]
+    if(j!=1L)return(value)
+    handler<-paste0("this.closest('.collinearity-layout').querySelectorAll('.collinearity-venn').forEach((el,i)=>{el.hidden=i!==",i-1L,";});")
+    tags$button(type='button',class='venn-variable',onmouseenter=handler,onfocus=handler,onclick=handler,
+     `aria-label`=paste0('查看',value,'的共線性 Venn 圖'),value)
+   })),
+  div(class='collinearity-diagrams',lapply(seq_along(names_x),function(j)
+   collinearity_venn(j,names_x[j],names_x[-j],auxiliary_r2[j],v$允差[j])))),
   p(tags$small('依課本第 15 章判讀。問題不大：VIF ≤ 2，允差 ≥ .50。不可忽略：2 < VIF ≤ 10，.10 ≤ 允差 < .50（Sellin, 1990）。嚴重：VIF > 10，允差 < .10（Cohen 等人，2003，頁 423）。分級以未四捨五入的數值判定。')),
   tags$details(tags$summary('查看各欄計算過程'),
    tags$ol(lapply(seq_along(names_x),function(j)tags$li(
@@ -249,6 +333,10 @@ display_result <- function(analysis, extra=NULL, book=FALSE, section="all", fit=
    p(tags$small('b′ = b × SD(X) ÷ SD(Y)。下限和上限是未標準化係數 b 的 95% 信賴區間。')),
    file_link('下載係數表 CSV','regression-coefficients.csv',
     paste0('\ufeff',paste(capture.output(write.csv(t,row.names=FALSE)),collapse='\n')),'text/csv')),
+  tags$details(class='coefficient-inference',tags$summary('查看迴歸係數的雙尾 t 檢定圖'),
+   p(tags$small('α = .05；藍色為雙尾拒絕區，橘色為觀察 t 對應的雙尾 p 面積，紅線為觀察 t。各圖下方另以係數原始尺度呈現 95% 信賴區間。')),
+   div(class='coefficient-inference-grid',lapply(seq_len(nrow(coef)),function(i)
+    coefficient_inference_plot(i-1L,t$變數[i],coef[i,1],coef[i,2],coef[i,3],coef[i,4],ci[i,],residual_df)))),
   display_collinearity(fit,labels),
   if(!is.null(extra))extra)
 }
@@ -860,3 +948,4 @@ server <- function(input,output,session){
  }))
 }
 shinyApp(ui,server)
+
