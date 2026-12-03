@@ -178,33 +178,38 @@ coefficient_inference_plot <- function(index,label,estimate,se,observed,p_value,
  marker<-x(observed)
  text_at<-function(x,y,label,...)tags$text(x=x,y=y,`text-anchor`='middle',label,...)
  subscript<-function(value)tags$tspan(`baseline-shift`='sub',`font-size`=8,value)
- arrow<-function(side){
-  target<-side*(abs(observed)+min(.35,(limit-abs(observed))/2))
-  tx<-x(target);ty<-min(128,y(target)+3)
-  start<-if(side<0)65 else 295
-  tags$g(stroke='#bd791e',fill='none',`stroke-width`=1.4,
-   tags$path(d=sprintf('M%.2f 91L%.2f %.2f',start,tx,ty)),
-   tags$path(d=sprintf('M%.2f %.2fL%.2f %.2fL%.2f %.2f',tx-4,ty-7,tx,ty,tx+5,ty-5)))
+ arrow<-function(side,alpha=FALSE){
+  threshold<-if(alpha)cv else abs(observed)
+  target<-side*(threshold+min(.35,(limit-threshold)/2))
+  tx<-x(target);ty<-130-(130-y(target))*(if(alpha).25 else .75)
+  start<-if(alpha){if(side<0)42 else 318}else{if(side<0)82 else 278}
+  sy<-if(alpha)105 else 70
+  dx<-tx-start;dy<-ty-sy;length<-sqrt(dx*dx+dy*dy)
+  ux<-dx/length;uy<-dy/length
+  tags$g(class=if(alpha)'alpha-arrow' else 'p-arrow',stroke=if(alpha)'#203fa3' else '#bd791e',fill='none',`stroke-width`=1.4,
+   tags$path(d=sprintf('M%.2f %.2fL%.2f %.2f',start,sy,tx,ty)),
+   tags$path(d=sprintf('M%.2f %.2fL%.2f %.2fL%.2f %.2f',tx-7*ux+3*uy,ty-7*uy-3*ux,tx,ty,tx-7*ux-3*uy,ty-7*uy+3*ux)))
  }
  tags$figure(class='coefficient-inference-card',tags$figcaption(strong(title)),
   tags$svg(viewBox='0 0 380 252',width='100%',role='img',
    `aria-label`=paste0(title,'，t(',df,') = ',num(observed),'，p = ',format.pval(p_value,digits=4),
     '，95% 信賴區間 [',paste(num(ci),collapse=', '),']'),
-   tags$path(d=tail(-limit,-cv),fill='#dce3fa'),tags$path(d=tail(cv,limit),fill='#dce3fa'),
-   tags$path(d=tail(-limit,-abs(observed)),fill='#edba76'),tags$path(d=tail(abs(observed),limit),fill='#edba76'),
+   tags$path(d=tail(-limit,-cv),fill='#203fa3'),tags$path(d=tail(cv,limit),fill='#203fa3'),
+   tags$path(d=tail(-limit,-abs(observed)),fill='#edba76',`fill-opacity`=.55,stroke='#bd791e',`stroke-width`=.7),
+   tags$path(d=tail(abs(observed),limit),fill='#edba76',`fill-opacity`=.55,stroke='#bd791e',`stroke-width`=.7),
    tags$path(d=paste0('M',path(-limit,limit)),fill='none',stroke='#34535d',`stroke-width`=2),
    tags$line(x1=25,x2=330,y1=130,y2=130,stroke='#9bb1b5'),
    lapply(c(-cv,cv),function(v)tags$line(x1=x(v),x2=x(v),y1=y(v),y2=136,stroke='#334fbb',`stroke-width`=2)),
    tags$line(class='observed-t',x1=marker,x2=marker,y1=40,y2=130,stroke='#c63e40',`stroke-width`=2),
-   arrow(-1),arrow(1),
+   arrow(-1),arrow(1),arrow(-1,TRUE),arrow(1,TRUE),
    tags$g(`font-size`=10,fill='#173b44',
-    text_at(180,14,paste0('H₀：β',index,' = 0　｜　p = ',format.pval(p_value,digits=4))),
+    text_at(180,47,paste0('H₀：β',index,' = 0')),
     tags$text(x=marker,y=32,`text-anchor`=if(marker>280)'end' else if(marker<80)'start' else 'middle',fill='#b43236',
      't',subscript('obt'),paste0(' = ',num(observed))),
     text_at(180,84,'1 − α = .95'),
     text_at(64,65,paste0('p/2 = ',format.pval(p_value/2,digits=3)),fill='#98601c'),
     text_at(296,65,paste0('p/2 = ',format.pval(p_value/2,digits=3)),fill='#98601c'),
-    text_at(64,79,'α/2 = .025',fill='#334fbb'),text_at(296,79,'α/2 = .025',fill='#334fbb'),
+    text_at(42,99,'α/2 = .025',fill='#203fa3'),text_at(318,99,'α/2 = .025',fill='#203fa3'),
     tags$text(x=x(-cv)-3,y=151,`text-anchor`='end','−t',subscript('cv'),paste0(' = ',num(-cv))),
     text_at(180,151,'0'),
     tags$text(x=x(cv)+3,y=151,`text-anchor`='start','+t',subscript('cv'),paste0(' = ',num(cv))),
