@@ -67,9 +67,9 @@ details{padding:10px 0}summary{cursor:pointer;font-weight:650;color:var(--accent
 .coefficient-table th:nth-child(3),.coefficient-table td:nth-child(3){width:1%;text-align:center}
 
 .collinearity-low td:last-child{background:#e6f3ec;color:#205940}
-.collinearity-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,1fr);gap:22px;align-items:start}
+.collinearity-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1.15fr);gap:20px;align-items:start;max-width:1000px}
 .collinearity-table table{font-size:13px;font-variant-numeric:tabular-nums}
-.collinearity-table th,.collinearity-table td{padding:7px 8px}
+.collinearity-table th,.collinearity-table td{padding:5px 6px}
 .collinearity-table tbody tr:hover,.collinearity-table tbody tr:focus-within{background:#edf6f5}
 .venn-variable{border:0;background:none;color:var(--accent);padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .collinearity-venn{margin:10px auto 0;max-width:360px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f8fbfb}
