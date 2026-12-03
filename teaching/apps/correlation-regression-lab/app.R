@@ -164,50 +164,58 @@ coefficient_inference_plot <- function(index,label,estimate,se,observed,p_value,
  if(!all(is.finite(c(estimate,se,observed,p_value,ci)))||se<=0)
   return(tags$figure(class='coefficient-inference-card',tags$figcaption(strong(title)),p('此係數無法計算 t 檢定。')))
  cv<-qt(.975,df)
- limit<-max(4,cv*1.55)
- x<-function(t)30+300*(t+limit)/(2*limit)
- y<-function(t)114-75*dt(t,df)/dt(0,df)
+ # Both panels share the t coordinate: b / SE. This aligns b with t_obt and zero with the density centre.
+ limit<-max(4,cv*1.55,abs(ci/se)*1.12,abs(observed)*1.12)
+ x<-function(t)35+290*(t+limit)/(2*limit)
+ bx<-function(b)x(b/se)
+ y<-function(t)130-75*dt(t,df)/dt(0,df)
  path<-function(from,to){
-  values<-seq(from,to,length.out=161)
+  values<-sort(unique(c(seq(from,to,length.out=401),0,-cv,cv)))
+  values<-values[values>=from & values<=to]
   paste(sprintf('%.2f,%.2f',x(values),y(values)),collapse='L')
  }
- tail<-function(from,to)paste0('M',x(from),',114L',path(from,to),'V114Z')
- marker<-x(max(-limit,min(limit,observed)))
- bounds<-range(0,ci,estimate)
- padding<-diff(bounds)*.12
- bounds<-bounds+c(-padding,padding)
- bx<-function(b)30+300*(b-bounds[1])/diff(bounds)
+ tail<-function(from,to)paste0('M',x(from),',130L',path(from,to),'V130Z')
+ marker<-x(observed)
  text_at<-function(x,y,label,...)tags$text(x=x,y=y,`text-anchor`='middle',label,...)
- excludes_zero<-ci[1]>0||ci[2]<0
- tags$figure(class='coefficient-inference-card',
-  tags$figcaption(strong(title)),
-  tags$svg(viewBox='0 0 360 255',width='100%',role='img',
+ subscript<-function(value)tags$tspan(`baseline-shift`='sub',`font-size`=8,value)
+ arrow<-function(side){
+  target<-side*(abs(observed)+min(.35,(limit-abs(observed))/2))
+  tx<-x(target);ty<-min(128,y(target)+3)
+  start<-if(side<0)65 else 295
+  tags$g(stroke='#bd791e',fill='none',`stroke-width`=1.4,
+   tags$path(d=sprintf('M%.2f 91L%.2f %.2f',start,tx,ty)),
+   tags$path(d=sprintf('M%.2f %.2fL%.2f %.2fL%.2f %.2f',tx-4,ty-7,tx,ty,tx+5,ty-5)))
+ }
+ tags$figure(class='coefficient-inference-card',tags$figcaption(strong(title)),
+  tags$svg(viewBox='0 0 380 252',width='100%',role='img',
    `aria-label`=paste0(title,'，t(',df,') = ',num(observed),'，p = ',format.pval(p_value,digits=4),
     '，95% 信賴區間 [',paste(num(ci),collapse=', '),']'),
-   tags$path(d=tail(-limit,-cv),fill='#dce3fa'),
-   tags$path(d=tail(cv,limit),fill='#dce3fa'),
-   tags$path(d=tail(-limit,-min(abs(observed),limit)),fill='#edba76'),
-   tags$path(d=tail(min(abs(observed),limit),limit),fill='#edba76'),
+   tags$path(d=tail(-limit,-cv),fill='#dce3fa'),tags$path(d=tail(cv,limit),fill='#dce3fa'),
+   tags$path(d=tail(-limit,-abs(observed)),fill='#edba76'),tags$path(d=tail(abs(observed),limit),fill='#edba76'),
    tags$path(d=paste0('M',path(-limit,limit)),fill='none',stroke='#34535d',`stroke-width`=2),
-   tags$line(x1=30,x2=330,y1=114,y2=114,stroke='#9bb1b5'),
-   lapply(c(-cv,cv),function(v)tags$line(x1=x(v),x2=x(v),y1=y(v),y2=121,stroke='#334fbb',`stroke-width`=2)),
-   tags$line(x1=marker,x2=marker,y1=43,y2=114,stroke='#c63e40',`stroke-width`=2),
+   tags$line(x1=25,x2=330,y1=130,y2=130,stroke='#9bb1b5'),
+   lapply(c(-cv,cv),function(v)tags$line(x1=x(v),x2=x(v),y1=y(v),y2=136,stroke='#334fbb',`stroke-width`=2)),
+   tags$line(class='observed-t',x1=marker,x2=marker,y1=40,y2=130,stroke='#c63e40',`stroke-width`=2),
+   arrow(-1),arrow(1),
+   tags$g(`font-size`=10,fill='#173b44',
+    text_at(180,14,paste0('H₀：β',index,' = 0　｜　p = ',format.pval(p_value,digits=4))),
+    tags$text(x=marker,y=32,`text-anchor`=if(marker>280)'end' else if(marker<80)'start' else 'middle',fill='#b43236',
+     't',subscript('obt'),paste0(' = ',num(observed))),
+    text_at(180,84,'1 − α = .95'),
+    text_at(64,65,paste0('p/2 = ',format.pval(p_value/2,digits=3)),fill='#98601c'),
+    text_at(296,65,paste0('p/2 = ',format.pval(p_value/2,digits=3)),fill='#98601c'),
+    text_at(64,79,'α/2 = .025',fill='#334fbb'),text_at(296,79,'α/2 = .025',fill='#334fbb'),
+    tags$text(x=x(-cv)-3,y=151,`text-anchor`='end','−t',subscript('cv'),paste0(' = ',num(-cv))),
+    text_at(180,151,'0'),
+    tags$text(x=x(cv)+3,y=151,`text-anchor`='start','+t',subscript('cv'),paste0(' = ',num(cv))),
+    tags$text(x=332,y=126,`text-anchor`='start',paste0('t(',df,')'))),
+   tags$line(class='ci-zero',x1=bx(0),x2=bx(0),y1=167,y2=229,stroke='#9bb1b5',`stroke-dasharray`='3 3'),
+   tags$line(x1=bx(ci[1]),x2=bx(ci[2]),y1=202,y2=202,stroke='#176f7a',`stroke-width`=3),
+   lapply(ci,function(v)tags$line(x1=bx(v),x2=bx(v),y1=196,y2=208,stroke='#176f7a',`stroke-width`=2)),
+   tags$circle(class='ci-estimate',cx=bx(estimate),cy=202,r=4,fill='#c63e40'),
    tags$g(`font-size`=11,fill='#173b44',
-    text_at(180,19,paste0('H₀：β',index,' = 0　｜　t(',df,')')),
-    text_at(180,35,paste0('t = ',num(observed),'　p = ',format.pval(p_value,digits=4)),fill='#b43236'),
-    text_at(180,76,'1 − α = .95'),
-    text_at(68,95,'α/2 = .025',fill='#334fbb'),text_at(292,95,'α/2 = .025',fill='#334fbb'),
-    text_at(x(-cv),136,num(-cv)),text_at(180,136,'0'),text_at(x(cv),136,num(cv)),
-    text_at(180,158,paste0('橘色雙尾面積 p；每尾 p/2 = ',format.pval(p_value/2,digits=3)),fill='#98601c'),
-    text_at(180,180,paste0('95% CI（b 原始尺度）｜',if(excludes_zero)'未包含 0' else '包含 0'))),
-   tags$line(x1=bx(0),x2=bx(0),y1=188,y2=223,stroke='#9bb1b5',`stroke-dasharray`='3 3'),
-   tags$line(x1=bx(ci[1]),x2=bx(ci[2]),y1=205,y2=205,stroke='#176f7a',`stroke-width`=3),
-   lapply(ci,function(v)tags$line(x1=bx(v),x2=bx(v),y1=199,y2=211,stroke='#176f7a',`stroke-width`=2)),
-   tags$circle(cx=bx(estimate),cy=205,r=4,fill='#c63e40'),
-   tags$g(`font-size`=11,fill='#173b44',
-    text_at(bx(ci[1]),233,num(ci[1])),text_at(bx(ci[2]),233,num(ci[2])),
-    text_at(bx(0),250,'0'),text_at(180,194,paste0('b = ',num(estimate))))),
-  if(abs(observed)>limit)tags$small('觀察 t 超出圖示範圍，紅線標於邊界；p 依實際 t 計算。'))
+    text_at(bx(ci[1]),223,num(ci[1])),text_at(bx(ci[2]),223,num(ci[2])),
+    text_at(bx(0),245,'0'),text_at(bx(estimate),186,paste0('b = ',num(estimate))))))
 }
 
 collinearity_venn <- function(j,label,others,r2,tolerance,y_label,other_indices){
