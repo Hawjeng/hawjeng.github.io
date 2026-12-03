@@ -67,9 +67,27 @@ details{padding:10px 0}summary{cursor:pointer;font-weight:650;color:var(--accent
 .coefficient-table th:nth-child(3),.coefficient-table td:nth-child(3){width:1%;text-align:center}
 
 .collinearity-low td:last-child{background:#e6f3ec;color:#205940}
+.collinearity-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,1fr);gap:22px;align-items:start}
+.collinearity-table table{font-size:13px;font-variant-numeric:tabular-nums}
+.collinearity-table th,.collinearity-table td{padding:7px 8px}
+.collinearity-table tbody tr:hover,.collinearity-table tbody tr:focus-within{background:#edf6f5}
+.venn-variable{border:0;background:none;color:var(--accent);padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.collinearity-venn{margin:10px auto 0;max-width:360px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f8fbfb}
+.collinearity-venn[hidden]{display:none}
+.collinearity-venn p{font-size:12px;margin:5px 0}
+.collinearity-venn svg{display:block}
+.venn-overlap{cursor:help}.venn-tooltip{opacity:0;pointer-events:none}
+.venn-overlap:hover .venn-tooltip,.venn-overlap:focus .venn-tooltip{opacity:1}
+@media(max-width:760px){.collinearity-layout{grid-template-columns:minmax(0,1fr);gap:4px}}
 .collinearity-watch td:last-child{background:#fff2d6;color:#6a4500;font-weight:600}
 .collinearity-high td:last-child{background:#fce7e7;color:#8a2424;font-weight:700}
 
 .survey-correlation-table th:not(:first-child),.survey-correlation-table td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;padding-right:calc(12px + 2ch)}
 .survey-correlation-table td{position:relative}
+.coefficient-inference-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin-top:12px}
+.coefficient-inference-card{min-width:0;max-width:420px;width:100%;margin:0;padding:12px;background:#f8fbfb;border:1px solid var(--line);border-radius:8px}
+.coefficient-inference-card figcaption{font-size:14px;overflow-wrap:anywhere;margin-bottom:6px}
+.coefficient-inference-card svg{display:block}
+.coefficient-inference-card>small{display:block;font-size:12px}
 .survey-correlation-table .correlation-stars{position:absolute;top:12px;right:6px;width:2.3ch;text-align:left}
+
