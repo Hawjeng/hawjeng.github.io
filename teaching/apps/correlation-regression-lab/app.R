@@ -353,7 +353,7 @@ display_result <- function(analysis, extra=NULL, book=FALSE, section="all", fit=
  anova_table<-tagList(h4('變異數分析（ANOVA）'),
   div(class='anova-table',show_table(data.frame(變異來源=c('迴歸','殘差','總計'),
    平方和=num(c(ssr,sse,sst)),自由度=c(k,residual_df,n-1L),
-   均方=c(num(c(msr,mse)),'—'),F=c(num(f[1]),'—','—'),
+   均方=num(c(msr,mse,sst/(n-1L))),F=c(num(f[1]),'—','—'),
    Fcv=c(num(qf(.95,k,residual_df)),'—','—'),
    p=c(format.pval(p_model,digits=4),'—','—'),check.names=FALSE))))
  coef <- s$coefficients
