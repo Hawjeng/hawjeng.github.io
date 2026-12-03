@@ -218,7 +218,20 @@ coefficient_inference_plot <- function(index,label,estimate,se,observed,p_value,
     text_at(bx(0),245,'0'),text_at(bx(estimate),186,paste0('b = ',num(estimate))))))
 }
 
+venn_circle_distance <- function(r2,radius=70){
+ fraction<-function(distance){
+  u<-pmin(1,pmax(0,distance/(2*radius)))
+  (2*acos(u)-2*u*sqrt(1-u*u))/pi
+ }
+ target<-pmin(1,pmax(0,r2))
+ if(target==0)return(2*radius)
+ if(target==1)return(0)
+ uniroot(function(distance)fraction(distance)-target,c(0,2*radius),tol=1e-10)$root
+}
+
 collinearity_venn <- function(j,label,others,r2,tolerance,y_label,other_indices,vif_value){
+ distance<-venn_circle_distance(r2)
+ left<-180-distance/2;right<-180+distance/2
  # Each SVG has its own clipping path, including when several results coexist.
  clip_id<-paste0('venn-',paste(sample(c(letters,0:9),16,replace=TRUE),collapse=''))
  tags$figure(class='collinearity-venn',hidden=if(j!=1L)'hidden' else NULL,
@@ -226,15 +239,15 @@ collinearity_venn <- function(j,label,others,r2,tolerance,y_label,other_indices,
   div(class='venn-metrics',style='display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0;font-size:14px',
    strong(paste0('R²ⱼ = ',num(r2))),strong(paste0('允差 = ',num(tolerance))),strong(paste0('VIF = ',num(vif_value)))),
   tags$svg(viewBox='0 0 360 300',role='img',width='100%',`aria-label`=paste0(label,'與其他解釋欄重疊的變異比例 R²ⱼ = ',num(r2)),
-   tags$defs(tags$clipPath(id=clip_id,tags$circle(cx=130,cy=177,r=70)),
+   tags$defs(tags$clipPath(id=clip_id,tags$circle(cx=left,cy=177,r=70)),
     tags$pattern(id=paste0(clip_id,'-hatch'),width=6,height=6,patternUnits='userSpaceOnUse',
      tags$path(d='M0 6L6 0',stroke='#b9d7df',`stroke-width`=1))),
    tags$circle(class='venn-y',cx=180,cy=94,r=70,fill='#edf6f8'),
    tags$circle(cx=180,cy=94,r=70,fill=paste0('url(#',clip_id,'-hatch)'),stroke='#7951a3',`stroke-width`=2.5,`stroke-dasharray`='8 5'),
-   tags$circle(cx=230,cy=177,r=70,fill='none',stroke='#19a55a',`stroke-width`=2),
-   tags$circle(cx=130,cy=177,r=70,fill='none',stroke='#e34a4a',`stroke-width`=2),
+   tags$circle(cx=right,cy=177,r=70,fill='none',stroke='#19a55a',`stroke-width`=2),
+   tags$circle(cx=left,cy=177,r=70,fill='none',stroke='#e34a4a',`stroke-width`=2),
    tags$g(class='venn-overlap',tabindex='0',role='img',`aria-label`=paste0('R²ⱼ = ',num(r2),'；允差 = ',num(tolerance)),
-    tags$circle(cx=230,cy=177,r=70,`clip-path`=paste0('url(#',clip_id,')'),fill='#d69a37',`fill-opacity`=.45),
+    tags$circle(cx=right,cy=177,r=70,`clip-path`=paste0('url(#',clip_id,')'),fill='#d69a37',`fill-opacity`=.45),
     tags$title(paste0('R²ⱼ = ',num(r2),'；允差 = 1 − R²ⱼ = ',num(tolerance))),
     tags$g(class='venn-tooltip',
      tags$rect(x=82,y=254,width=196,height=40,rx=6,fill='#173b44'),
@@ -242,11 +255,11 @@ collinearity_venn <- function(j,label,others,r2,tolerance,y_label,other_indices,
      tags$text(x=180,y=287,`text-anchor`='middle',fill='white',`font-size`=12,paste0('允差 = 1 − R²ⱼ = ',num(tolerance))))),
    tags$g(`font-size`=13,fill='#173b44',`text-anchor`='middle',`pointer-events`='none',
     tags$text(x=180,y=80,'Y'),tags$text(x=180,y=99,y_label),
-    tags$text(x=106,y=181,paste0('X',j)),tags$text(x=106,y=200,'允差'),
-    tags$text(x=255,y=181,if(length(others)==1L)paste0('X',other_indices) else '其他 X'),
+    tags$text(x=left-36,y=181,paste0('X',j)),tags$text(x=left-36,y=200,'允差'),
+    tags$text(x=right+36,y=181,if(length(others)==1L)paste0('X',other_indices) else '其他 X'),
     tags$text(x=180,y=195,'R²ⱼ'))),
   p(tags$small('其他解釋欄：',paste(others,collapse='、'),'。重疊部分是 X',j,' 可由其餘解釋欄共同解釋的變異；左側未重疊部分為允差。')),
-  p(tags$small('上方淡色網底圓為結果變數 Y；R²ⱼ 是下方解釋變數間的重疊比例，包含位於 Y 圓內及圓外的重疊。超過兩個解釋欄時，右圓合併表示其餘解釋欄。滑鼠移到重疊區或以 Tab 聚焦可查看數值。圓面積為概念示意，未依比例繪製。')))
+  p(tags$small('橘色重疊面積占所選 X 圓的 ',num(100*r2,2),'%；其餘 ',num(100*tolerance,2),'% 為允差。上方淡色網底為 Y，Y 的重疊僅作示意。超過兩個解釋欄時，右圓合併表示其餘解釋欄。')))
 }
 
 display_collinearity <- function(fit,labels){
@@ -270,8 +283,8 @@ display_collinearity <- function(fit,labels){
      `aria-label`=paste0('查看',value,'的共線性 Venn 圖'),value)
    })),
   div(class='collinearity-diagrams',
-   tags$label(style='display:block;margin:10px 0','選擇圖示的 X 變數',
-    tags$select(class='form-control venn-select',style='width:100%;margin-top:6px',
+   tags$label(style='display:block;margin:10px auto;max-width:360px','選擇 X',
+    tags$select(class='form-control venn-select',style='width:220px;max-width:100%;margin-top:6px',
      onchange="const selected=Number(this.value);this.closest('.collinearity-layout').querySelectorAll('.collinearity-venn').forEach((el,i)=>{el.hidden=i!==selected;});",
      lapply(seq_along(names_x),function(j)tags$option(value=j-1L,paste0('X',j,'：',names_x[j]))))),
    div(`aria-live`='polite',lapply(seq_along(names_x),function(j)
