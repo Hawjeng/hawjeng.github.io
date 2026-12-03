@@ -218,11 +218,13 @@ coefficient_inference_plot <- function(index,label,estimate,se,observed,p_value,
     text_at(bx(0),245,'0'),text_at(bx(estimate),186,paste0('b = ',num(estimate))))))
 }
 
-collinearity_venn <- function(j,label,others,r2,tolerance,y_label,other_indices){
+collinearity_venn <- function(j,label,others,r2,tolerance,y_label,other_indices,vif_value){
  # Each SVG has its own clipping path, including when several results coexist.
  clip_id<-paste0('venn-',paste(sample(c(letters,0:9),16,replace=TRUE),collapse=''))
  tags$figure(class='collinearity-venn',hidden=if(j!=1L)'hidden' else NULL,
   tags$figcaption(strong(paste0('X',j,'：',label))),
+  div(class='venn-metrics',style='display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0;font-size:14px',
+   strong(paste0('R²ⱼ = ',num(r2))),strong(paste0('允差 = ',num(tolerance))),strong(paste0('VIF = ',num(vif_value)))),
   tags$svg(viewBox='0 0 360 300',role='img',width='100%',`aria-label`=paste0(label,'與其他解釋欄重疊的變異比例 R²ⱼ = ',num(r2)),
    tags$defs(tags$clipPath(id=clip_id,tags$circle(cx=130,cy=177,r=70)),
     tags$pattern(id=paste0(clip_id,'-hatch'),width=6,height=6,patternUnits='userSpaceOnUse',
@@ -263,12 +265,17 @@ display_collinearity <- function(fit,labels){
    row_class=unname(severity_class[severity]),cell=function(i,j){
     value<-list(names_x,num(auxiliary_r2),num(v$允差),num(v$VIF),severity)[[j]][i]
     if(j!=1L)return(value)
-    handler<-paste0("this.closest('.collinearity-layout').querySelectorAll('.collinearity-venn').forEach((el,i)=>{el.hidden=i!==",i-1L,";});")
+    handler<-paste0("const root=this.closest('.collinearity-layout');root.querySelector('.venn-select').value='",i-1L,"';root.querySelectorAll('.collinearity-venn').forEach((el,i)=>{el.hidden=i!==",i-1L,";});")
     tags$button(type='button',class='venn-variable',onmouseenter=handler,onfocus=handler,onclick=handler,
      `aria-label`=paste0('查看',value,'的共線性 Venn 圖'),value)
    })),
-  div(class='collinearity-diagrams',lapply(seq_along(names_x),function(j)
-   collinearity_venn(j,names_x[j],names_x[-j],auxiliary_r2[j],v$允差[j],unname(labels[1]),seq_along(names_x)[-j])))),
+  div(class='collinearity-diagrams',
+   tags$label(style='display:block;margin:10px 0','選擇圖示的 X 變數',
+    tags$select(class='form-control venn-select',style='width:100%;margin-top:6px',
+     onchange="const selected=Number(this.value);this.closest('.collinearity-layout').querySelectorAll('.collinearity-venn').forEach((el,i)=>{el.hidden=i!==selected;});",
+     lapply(seq_along(names_x),function(j)tags$option(value=j-1L,paste0('X',j,'：',names_x[j]))))),
+   div(`aria-live`='polite',lapply(seq_along(names_x),function(j)
+   collinearity_venn(j,names_x[j],names_x[-j],auxiliary_r2[j],v$允差[j],unname(labels[1]),seq_along(names_x)[-j],v$VIF[j]))))),
   p(tags$small('依課本第 15 章判讀。問題不大：VIF ≤ 2，允差 ≥ .50。不可忽略：2 < VIF ≤ 10，.10 ≤ 允差 < .50（Sellin, 1990）。嚴重：VIF > 10，允差 < .10（Cohen 等人，2003，頁 423）。分級以未四捨五入的數值判定。')),
   tags$details(tags$summary('查看各欄計算過程'),
    tags$ol(lapply(seq_along(names_x),function(j)tags$li(
