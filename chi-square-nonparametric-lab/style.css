@@ -10,6 +10,7 @@ input.chi-cell{width:6.2rem}
 .metric-grid{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}
 .metric-grid .metric{flex:1 1 8rem}
 .chi-plot{display:block;width:100%;height:auto}
+@media(max-width:540px){.chi-plot text{font-size:21px}}
 .residual-positive{color:#126254;background:#e5f4ef;font-weight:750}.residual-negative{color:#984321;background:#fff0e7;font-weight:750}
 .inline-links{margin-top:.85rem}
 .distribution-key{font-size:.875rem;color:var(--muted)}

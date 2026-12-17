@@ -54,23 +54,61 @@ function renderChi() {
   put("chi-result",chiReport(d,chiValues,chiWeights,Number(value("chi-alpha")))+source(d)+jumpCode(chiKey)
     +'<p class="note">下載程式使用課本原值。自訂數值會更新目前網頁分析。</p>');
 }
-function chiChart(stat,df,cut,tail="critical") {
+function chiChart(stat,df,cut,alpha,p,tail="critical") {
   const xmax=Math.max(df+5*Math.sqrt(2*df),cut*1.2, Math.min(stat*1.04,cut*2.5));
   const start=xmax/350, mode=Math.max(start,df-2), peak=chiDensity(mode,df)*1.08;
+  const baseline=183;
   const x=n=>45+n/xmax*540;
-  const y=n=>147-Math.min(1,n/peak)*116;
+  const y=n=>baseline-Math.min(1,n/peak)*138;
+  const densityY=n=>y(chiDensity(Math.max(start,n),df));
   const curve=(a,b)=>Array.from({length:121},(_,i)=> {
     const n=a+(b-a)*i/120;
-    return x(n).toFixed(2)+","+y(chiDensity(Math.max(start,n),df)).toFixed(2);
+    return x(n).toFixed(2)+","+densityY(n).toFixed(2);
   }).join("L");
+  const criticalColor="#9b5017", observedColor="#173b44", centerColor="#28616c";
   const seen=Math.min(stat,xmax);
   const shade=tail==="p"?seen:cut;
-  const shadedText=tail==="p"?"觀察值右尾 p 值":"臨界值右尾拒絕域";
-  return '<svg class="chi-plot" viewBox="0 0 620 182" role="img" aria-label="卡方機率密度，橘色區域為'+shadedText+'">'
-    +'<path d="M'+x(shade)+',147L'+curve(shade,xmax)+'L585,147Z" fill="#f3c8ae"/><path d="M'+curve(0,xmax)+'" fill="none" stroke="#286d79" stroke-width="3"/>'
-    +'<path d="M45 147H585 M'+x(cut)+' 40V147" stroke="#a24a14" stroke-dasharray="4 4"/><path d="M'+x(seen)+' 20V147" stroke="#173b44" stroke-width="2"/>'
-    +'<text x="45" y="169">0</text><text x="585" y="169" text-anchor="end">'+fx(xmax,1)+'</text></svg>'
-    +'<p class="distribution-key">深色線為觀察 χ²'+(stat>xmax?"（超出圖示範圍）":"")+'，橘色區域為'+shadedText+'。虛線為臨界值 '+fx(cut)+'</p>';
+  const percent=n=>String(Number(fx(n,3)));
+  const leftText="1 − α = "+percent(1-alpha);
+  const alphaText="α = "+percent(alpha);
+  const pText="p "+(p<.0001?pfx(p):"= "+pfx(p));
+  const cvText="CV = "+fx(cut), obtText="obt = "+fx(stat);
+  const axisText="χ²(df = "+df+")";
+  const shadedText=tail==="p"?"觀察值右側的 p 值":"臨界值右側的 α";
+  const shadeColor=tail==="p"?"#b9d6dc":"#f3c8ae";
+  const beyond=stat>xmax;
+  const regionLabel=(label,labelX,target,color)=>{
+    const targetX=x(target);
+    // For a tail too thin to see, point just above the axis at its horizontal position.
+    const targetY=baseline-Math.max(3,(baseline-densityY(target))*.58);
+    return `<g fill="${color}"><text x="${labelX}" y="27" text-anchor="middle">${safe(label)}</text>
+      <path d="M${labelX} 34Q${targetX} 38 ${targetX} ${targetY-5}" fill="none" stroke="${color}" stroke-width="1.4"/>
+      <path d="M${targetX-4} ${targetY-7}h8l-4 7Z"/></g>`;
+  };
+  const axisMark=(point,label,row,color)=>{
+    const tick=x(point);
+    const anchor=tick<116?"start":tick>513?"end":"middle";
+    return `<g fill="${color}"><path d="M${tick} ${baseline}v7" stroke="${color}" stroke-width="1.2"/>
+      <text x="${tick}" y="${row}" text-anchor="${anchor}">${label}</text></g>`;
+  };
+  const alphaTarget=cut+Math.min(xmax*.025,(xmax-cut)*.25);
+  const pTarget=seen+Math.min(xmax*.06,(xmax-seen)*.55);
+  const plotDescription=[axisText,cvText,obtText,leftText,alphaText,pText,"陰影為"+shadedText].join("，");
+  return `<svg class="chi-plot" viewBox="0 0 620 270" role="img" aria-label="${safe(plotDescription)}" font-size="17">
+    <path d="M${x(shade)},${baseline}L${curve(shade,xmax)}L585,${baseline}Z" fill="${shadeColor}"/>
+    <path d="M${curve(0,xmax)}" fill="none" stroke="#286d79" stroke-width="3"/>
+    ${beyond?"":`<path d="M${x(stat)} 44V${baseline}" stroke="${observedColor}" stroke-width="2"/>`}
+    <path d="M${x(cut)} 44V${baseline}" stroke="${criticalColor}" stroke-width="2" stroke-dasharray="5 4"/>
+    <path d="M45 ${baseline}H597" stroke="#405861" stroke-width="1.5"/>
+    <path d="M597 ${baseline-4}l9 4-9 4Z" fill="#405861"/>
+    ${regionLabel(leftText,148,cut*.46,centerColor)}
+    ${regionLabel(alphaText,406,alphaTarget,criticalColor)}
+    ${regionLabel(pText,548,pTarget,observedColor)}
+    <text x="38" y="207" text-anchor="end">0</text>
+    ${axisMark(cut,cvText,208,criticalColor)}
+    ${axisMark(seen,obtText+(beyond?" →":""),235,observedColor)}
+    <text x="606" y="259" text-anchor="end">${axisText}</text></svg>
+    <p class="distribution-key">陰影為${shadedText}。α 從 CV 起算，p 值從 obt 起算。${beyond?"obt 超出橫軸顯示範圍，箭頭指向右側延伸方向。":""}</p>`;
 }
 function chiReport(d,counts,weights,alpha) {
   const m=pearson(counts,weights);
@@ -85,7 +123,7 @@ function chiReport(d,counts,weights,alpha) {
     weights?d.cols[j]:d.rows[i]+" × "+d.cols[j],n,fx(m.expected[i][j]),fx(n-m.expected[i][j]),fx(m.residual[i][j]),
     fx(m.adjusted[i][j]),fx(m.contribution[i][j])
   ]));
-  const chart=chiChart(m.statistic,m.df,cut);
+  const chart=chiChart(m.statistic,m.df,cut,alpha,m.p);
   let comparisons="";
   if (d.method==="hom") {
     const proportions=counts[0].map((n,j)=>n/m.byCol[j]);
@@ -531,7 +569,7 @@ function renderDistribution() {
   }
   const p=chiUpper(stat,df);
   const tail=value("dist-tail");
-  put("dist-chart",chiChart(stat,df,cutoff,tail));
+  put("dist-chart",chiChart(stat,df,cutoff,Number(alpha),p,tail));
   put("dist-metrics",'<div class="metric-grid">'+metric("自由度 ν",df)+metric("右尾 α",fx(alpha,3))
     +metric("臨界值",fx(cutoff))+metric("右尾 p 值",pfx(p))+'</div><p><strong>'
     +status(p,Number(alpha))+'</strong>。以目前 α 評估，觀察值 '+fx(stat,2)
