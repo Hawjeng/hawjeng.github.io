@@ -10,6 +10,9 @@ input.chi-cell{width:6.2rem}
 .metric-grid{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}
 .metric-grid .metric{flex:1 1 8rem}
 .chi-plot{display:block;width:100%;height:auto}
+.chi-figure{margin:.5rem 0 0}
+.chi-hypothesis{margin:0 0 .55rem;padding:.55rem .7rem;border-inline-start:3px solid #286d79;background:#edf5f6;color:var(--ink);line-height:1.45;overflow-wrap:anywhere}
+.chi-hypothesis strong{margin-inline-end:.35em}
 @media(max-width:540px){.chi-plot text{font-size:21px}}
 .residual-positive{color:#126254;background:#e5f4ef;font-weight:750}.residual-negative{color:#984321;background:#fff0e7;font-weight:750}
 .inline-links{margin-top:.85rem}

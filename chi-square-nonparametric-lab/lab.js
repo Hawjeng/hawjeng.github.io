@@ -24,6 +24,16 @@ const chiTheory={
   ind:["獨立性檢定","同一樣本的每位受訪者同時按兩個類別變數分類。虛無假設下，細格期望次數為列合計 × 欄合計 ÷ N。自由度為（列數−1）×（欄數−1）。","整體檢定回答兩變數是否有關聯。可用調整標準化殘差辨認哪些組合較常或較少出現，再用 Cramér V 描述強度。"],
   hom:["同質性檢定","分別從數個群體取樣，再比較同一類別結果的分布。以相同的 Pearson 統計量與列聯表期望值計算，虛無假設是各群體的結果分布相同。","整體顯著後，可用 Marascuilo 程序比較二元結果的組別比例，並同時考慮多組比較。"]
 };
+const chiCaseContexts={
+  library_equal:{subject:"圖書館使用者的年級"},
+  library_school:{subject:"圖書館使用者的年級"},
+  brand_count:{subject:"手機品牌"},
+  grade_gender:{hypothesis:"圖書館使用者的年級與性別相互獨立。"},
+  brand_gender:{hypothesis:"性別與手機品牌相互獨立。"},
+  policy:{hypothesis:"各年級對政策的支持與反對比例分布相同。"},
+  e1:{subject:"筆記本銷售顏色"},
+  e2:{hypothesis:"性別與冷暖色偏好相互獨立。"}
+};
 let chiKey, chiValues, chiWeights;
 function chooseChi(method) {
   document.querySelectorAll("[data-method]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.method===method)));
@@ -51,10 +61,10 @@ function renderChi() {
     put("chi-result",'<p class="flag">次數須為 0 至 1,000,000 的整數。各類假設權重須大於 0。</p>');
     return;
   }
-  put("chi-result",chiReport(d,chiValues,chiWeights,Number(value("chi-alpha")))+source(d)+jumpCode(chiKey)
+  put("chi-result",chiReport(d,chiValues,chiWeights,Number(value("chi-alpha")),chiCaseContexts[chiKey])+source(d)+jumpCode(chiKey)
     +'<p class="note">下載程式使用課本原值。自訂數值會更新目前網頁分析。</p>');
 }
-function chiChart(stat,df,cut,alpha,p,tail="critical") {
+function chiChart(stat,df,cut,alpha,p,{tail="critical",hypothesis}={}) {
   const xmax=Math.max(df+5*Math.sqrt(2*df),cut*1.2, Math.min(stat*1.04,cut*2.5));
   const start=xmax/350, mode=Math.max(start,df-2), peak=chiDensity(mode,df)*1.08;
   const baseline=183;
@@ -94,7 +104,11 @@ function chiChart(stat,df,cut,alpha,p,tail="critical") {
   const alphaTarget=cut+Math.min(xmax*.025,(xmax-cut)*.25);
   const pTarget=seen+Math.min(xmax*.06,(xmax-seen)*.55);
   const plotDescription=[axisText,cvText,obtText,leftText,alphaText,pText,"陰影為"+shadedText].join("，");
-  return `<svg class="chi-plot" viewBox="0 0 620 270" role="img" aria-label="${safe(plotDescription)}" font-size="17">
+  const heading=hypothesis
+    ? `<strong>H₀</strong> ${safe(hypothesis)}`
+    : `<strong>H₀ 成立時</strong> 檢定統計量的參考分配為 ${axisText}。`;
+  return `<figure class="chi-figure"><figcaption class="chi-hypothesis">${heading}</figcaption>
+    <svg class="chi-plot" viewBox="0 0 620 270" role="img" aria-label="${safe(plotDescription)}" font-size="17">
     <path d="M${x(shade)},${baseline}L${curve(shade,xmax)}L585,${baseline}Z" fill="${shadeColor}"/>
     <path d="M${curve(0,xmax)}" fill="none" stroke="#286d79" stroke-width="3"/>
     ${beyond?"":`<path d="M${x(stat)} 44V${baseline}" stroke="${observedColor}" stroke-width="2"/>`}
@@ -108,9 +122,9 @@ function chiChart(stat,df,cut,alpha,p,tail="critical") {
     ${axisMark(cut,cvText,208,criticalColor)}
     ${axisMark(seen,obtText+(beyond?" →":""),235,observedColor)}
     <text x="606" y="259" text-anchor="end">${axisText}</text></svg>
-    <p class="distribution-key">陰影為${shadedText}。α 從 CV 起算，p 值從 obt 起算。${beyond?"obt 超出橫軸顯示範圍，箭頭指向右側延伸方向。":""}</p>`;
+    <p class="distribution-key">陰影為${shadedText}。α 從 CV 起算，p 值從 obt 起算。${beyond?"obt 超出橫軸顯示範圍，箭頭指向右側延伸方向。":""}</p></figure>`;
 }
-function chiReport(d,counts,weights,alpha) {
+function chiReport(d,counts,weights,alpha,context) {
   const m=pearson(counts,weights);
   if (!m) return '<p class="flag">請讓總觀察次數大於 0。列聯表每一列及每一欄都須至少有一筆觀察。</p>';
   const cut=chiCritical(m.df,alpha);
@@ -123,7 +137,15 @@ function chiReport(d,counts,weights,alpha) {
     weights?d.cols[j]:d.rows[i]+" × "+d.cols[j],n,fx(m.expected[i][j]),fx(n-m.expected[i][j]),fx(m.residual[i][j]),
     fx(m.adjusted[i][j]),fx(m.contribution[i][j])
   ]));
-  const chart=chiChart(m.statistic,m.df,cut,alpha,m.p);
+  let {hypothesis}=context;
+  if (!hypothesis) {
+    const probs=m.probs;
+    const distribution=probs.every(prob=>prob===probs[0])
+      ? "各類別的母體比例相同（各為 1/"+probs.length+"）"
+      : "各類別的母體比例依序為 "+d.cols.map((label,i)=>label+" "+Number(fx(probs[i]*100,2))+"%").join("、");
+    hypothesis=context.subject+"的"+distribution+"。";
+  }
+  const chart=chiChart(m.statistic,m.df,cut,alpha,m.p,{hypothesis});
   let comparisons="";
   if (d.method==="hom") {
     const proportions=counts[0].map((n,j)=>n/m.byCol[j]);
@@ -240,7 +262,7 @@ function renderExercise() {
   const k=value("exercise-case"),d=CH17[k];
   const method=value("exercise-method");
   put("exercise-panel",'<article class="card"><h3>'+safe(d.title)+'</h3><p>'+interpretations[k]+'</p></article>'
-    +(method==="chi"?chiReport(d,d.values,d.weights,.05)+jumpCode(k):rankLesson(method,k,.05)));
+    +(method==="chi"?chiReport(d,d.values,d.weights,.05,chiCaseContexts[k])+jumpCode(k):rankLesson(method,k,.05)));
 }
 function setupRank() {
   choose("rank-case",rankMethods[value("rank-method")].books);
@@ -306,8 +328,8 @@ function apaP(p) {
 function surveyTest(a,b,rows,cols,counts,legacy,alpha) {
   const first="「"+a.label+"」";
   const pair=b?first+"與「"+b.label+"」":"";
-  const hypotheses=b?surveyHypotheses(pair+"相互獨立。",pair+"存在關聯。")
-    :surveyHypotheses(first+"的各類別在母體中的比例相同。",first+"的各類別在母體中的比例並非全部相同。");
+  const hypothesis=b?pair+"相互獨立。":first+"的各類別在母體中的比例相同。";
+  const hypotheses=surveyHypotheses(hypothesis,b?pair+"存在關聯。":first+"的各類別在母體中的比例並非全部相同。");
   if (rows.length<2 || (b && cols.length<2)) {
     return hypotheses+'<p class="flag">所選資料的有效類別不足，無法計算卡方檢定。</p>';
   }
@@ -320,7 +342,7 @@ function surveyTest(a,b,rows,cols,counts,legacy,alpha) {
     : (significant?first+"的分布顯著偏離均等比例。":"資料未提供足夠證據顯示"+first+"的分布偏離均等比例。");
   const expected=m.expected.flat();
   const caution=expected.some(v=>v<1)||expected.filter(v=>v<5).length/expected.length>.2;
-  return hypotheses+chiReport({method:b?"ind":"gof",rows,cols:b?cols:rows},values,weights,alpha)
+  return hypotheses+chiReport({method:b?"ind":"gof",rows,cols:b?cols:rows},values,weights,alpha,{hypothesis})
     +(b?surveyAssociations(m,counts,a.label,b.label):"")+(legacy?jumpCode(legacy):"")
     +'<article class="card report-card"><h3>APA 格式解釋</h3><p>Pearson 卡方'+(b?"獨立性":"適合度")+'檢定顯示，'
     +safe(conclusion)+' χ²('+m.df+', <i>N</i> = '+m.N+') = '+fx(m.statistic,2)+'，'+apaP(m.p)
@@ -569,7 +591,7 @@ function renderDistribution() {
   }
   const p=chiUpper(stat,df);
   const tail=value("dist-tail");
-  put("dist-chart",chiChart(stat,df,cutoff,Number(alpha),p,tail));
+  put("dist-chart",chiChart(stat,df,cutoff,Number(alpha),p,{tail}));
   put("dist-metrics",'<div class="metric-grid">'+metric("自由度 ν",df)+metric("右尾 α",fx(alpha,3))
     +metric("臨界值",fx(cutoff))+metric("右尾 p 值",pfx(p))+'</div><p><strong>'
     +status(p,Number(alpha))+'</strong>。以目前 α 評估，觀察值 '+fx(stat,2)
