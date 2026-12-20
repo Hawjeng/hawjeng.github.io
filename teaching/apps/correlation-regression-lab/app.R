@@ -703,7 +703,7 @@ server <- function(input,output,session){
   fit<-fit_design(a$data)
   m<-summary(fit)
   tagList(p(paste0('有效 N = ',nobs(fit),'｜R² = ',num(m$r.squared),'｜調整後 R² = ',num(m$adj.r.squared))),
-   display_collinearity(fit,a$labels))
+   display_collinearity(vif_table(fit),a$labels))
  })
  critical_settings<-reactive({
   req(input$critical_n,input$critical_alpha,input$critical_tails)
