@@ -354,12 +354,14 @@ display_result <- function(analysis, extra=NULL, book=FALSE, section="all", fit=
   if(is.finite(f[1]))f_inference_plot(unname(f[1]),unname(f[2]),unname(f[3]),p_model),
   if(!is.finite(f[1]))p('H₀：ρ² = 0'))
  if(section=='overview')return(overview)
+ table_num<-function(x)sprintf('%.3f',round(x,3)+0)
+ table_p<-function(p)ifelse(p<.0001,sprintf('%.3e',p),sprintf('%.4f',p))
  anova_table<-tagList(h4('變異數分析（ANOVA）'),
   div(class='anova-table',show_table(data.frame(變異來源=c('迴歸','殘差','總計'),
-   平方和=num(c(ssr,sse,sst)),自由度=c(k,residual_df,n-1L),
-   均方=num(c(msr,mse,sst/(n-1L))),F=c(num(f[1]),'—','—'),
-   Fcv=c(num(f_critical),'—','—'),
-   p=c(format.pval(p_model,digits=4),'—','—'),check.names=FALSE))))
+   平方和=table_num(c(ssr,sse,sst)),自由度=c(k,residual_df,n-1L),
+   均方=table_num(c(msr,mse,sst/(n-1L))),F=c(table_num(f[1]),'—','—'),
+   Fcv=c(table_num(f_critical),'—','—'),
+   p=c(table_p(p_model),'—','—'),check.names=FALSE))))
  coef <- s$coefficients
  p_coef<-coef[,4]
  stars<-significance_stars(p_coef)
@@ -368,9 +370,9 @@ display_result <- function(analysis, extra=NULL, book=FALSE, section="all", fit=
  v<-vif_table(fit)
  tolerance<-if(is.null(v))1 else v$允差
  vif<-if(is.null(v))1 else v$VIF
- t <- data.frame(變數=c('截距',unname(labels[-1])),b=num(coef[,1]),顯著性=stars,SE=num(coef[,2]),t=num(coef[,3]),
-  p=format.pval(coef[,4],digits=4),`b′`=c('—',num(standardized_b)),下限=num(ci[,1]),上限=num(ci[,2]),
-  允差=c('—',num(tolerance)),VIF=c('—',num(vif)),check.names=FALSE)
+ t <- data.frame(變數=c('截距',unname(labels[-1])),b=table_num(coef[,1]),顯著性=stars,SE=table_num(coef[,2]),t=table_num(coef[,3]),
+  p=table_p(p_coef),`b′`=c('—',table_num(standardized_b)),下限=table_num(ci[,1]),上限=table_num(ci[,2]),
+  允差=c('—',table_num(tolerance)),VIF=c('—',table_num(vif)),check.names=FALSE)
  tagList(if(section=='all')overview,anova_table,
   if(book||section=='details')h4('迴歸係數、雙尾 t 檢定與 95% 信賴區間'),
   div(class='coefficient-table',
@@ -639,7 +641,7 @@ critical_curve_svg <- function(){
 }
 ui <- fluidPage(
  tags$head(tags$link(rel="stylesheet", href="https://hawjeng.github.io/assets/lab-return.css")),
- tags$head(tags$title('相關與迴歸｜統計互動教材'),tags$link(rel='stylesheet',href='style.css?v=book-layout'),
+ tags$head(tags$title('相關與迴歸｜統計互動教材'),tags$link(rel='stylesheet',href='style.css?v=regression-table-width'),
   tags$script(src='console.js?v=correlation-png'),tags$script(src='critical-curve.js?v=single-critical-curve')),
  div(class='mast',tags$a(class='lab-return',href='https://hawjeng.github.io/resources.html#statistics-apps','← 返回教學與專案'),
   p(class='eyebrow',lang='en','STATISTICS LAB · CORRELATION AND REGRESSION'),
