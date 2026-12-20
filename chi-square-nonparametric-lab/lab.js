@@ -64,7 +64,7 @@ function renderChi() {
   put("chi-result",chiReport(d,chiValues,chiWeights,Number(value("chi-alpha")),chiCaseContexts[chiKey])+source(d)+jumpCode(chiKey)
     +'<p class="note">下載程式使用課本原值。自訂數值會更新目前網頁分析。</p>');
 }
-function chiChart(stat,df,cut,alpha,p,{tail="critical",hypothesis}={}) {
+function chiChart(stat,df,cut,alpha,p,{tail="critical",hypothesis,hiddenLabels=new Set()}={}) {
   const xmax=Math.max(df+5*Math.sqrt(2*df),cut*1.2, Math.min(stat*1.04,cut*2.5));
   const start=xmax/350, mode=Math.max(start,df-2), peak=chiDensity(mode,df)*1.08;
   const baseline=183;
@@ -103,7 +103,9 @@ function chiChart(stat,df,cut,alpha,p,{tail="critical",hypothesis}={}) {
   };
   const alphaTarget=cut+Math.min(xmax*.025,(xmax-cut)*.25);
   const pTarget=seen+Math.min(xmax*.06,(xmax-seen)*.55);
-  const plotDescription=[axisText,cvText,obtText,leftText,alphaText,pText,"陰影為"+shadedText].join("，");
+  const showLabel=key=>!hiddenLabels.has(key);
+  const plotDescription=Object.entries({df:axisText,critical:cvText,observed:obtText,center:leftText,alpha:alphaText,p:pText})
+    .filter(([key])=>showLabel(key)).map(([,text])=>text).concat("陰影為"+shadedText).join("，");
   const heading=hypothesis
     ? `<strong>H₀</strong> ${safe(hypothesis)}`
     : `<strong>H₀ 成立時</strong> 檢定統計量的參考分配為 ${axisText}。`;
@@ -111,18 +113,18 @@ function chiChart(stat,df,cut,alpha,p,{tail="critical",hypothesis}={}) {
     <svg class="chi-plot" viewBox="0 0 620 270" role="img" aria-label="${safe(plotDescription)}" font-size="17">
     <path d="M${x(shade)},${baseline}L${curve(shade,xmax)}L585,${baseline}Z" fill="${shadeColor}"/>
     <path d="M${curve(0,xmax)}" fill="none" stroke="#286d79" stroke-width="3"/>
-    ${beyond?"":`<path d="M${x(stat)} 44V${baseline}" stroke="${observedColor}" stroke-width="2"/>`}
-    <path d="M${x(cut)} 44V${baseline}" stroke="${criticalColor}" stroke-width="2" stroke-dasharray="5 4"/>
+    ${beyond||!showLabel("observed")?"":`<path d="M${x(stat)} 44V${baseline}" stroke="${observedColor}" stroke-width="2"/>`}
+    ${showLabel("critical")?`<path d="M${x(cut)} 44V${baseline}" stroke="${criticalColor}" stroke-width="2" stroke-dasharray="5 4"/>`:""}
     <path d="M45 ${baseline}H597" stroke="#405861" stroke-width="1.5"/>
     <path d="M597 ${baseline-4}l9 4-9 4Z" fill="#405861"/>
-    ${regionLabel(leftText,148,cut*.46,centerColor)}
-    ${regionLabel(alphaText,406,alphaTarget,criticalColor)}
-    ${regionLabel(pText,548,pTarget,observedColor)}
+    ${showLabel("center")?regionLabel(leftText,148,cut*.46,centerColor):""}
+    ${showLabel("alpha")?regionLabel(alphaText,406,alphaTarget,criticalColor):""}
+    ${showLabel("p")?regionLabel(pText,548,pTarget,observedColor):""}
     <text x="38" y="207" text-anchor="end">0</text>
-    ${axisMark(cut,cvText,208,criticalColor)}
-    ${axisMark(seen,obtText+(beyond?" →":""),235,observedColor)}
-    <text x="606" y="259" text-anchor="end">${axisText}</text></svg>
-    <p class="distribution-key">陰影為${shadedText}。α 從 CV 起算，p 值從 obt 起算。${beyond?"obt 超出橫軸顯示範圍，箭頭指向右側延伸方向。":""}</p></figure>`;
+    ${showLabel("critical")?axisMark(cut,cvText,208,criticalColor):""}
+    ${showLabel("observed")?axisMark(seen,obtText+(beyond?" →":""),235,observedColor):""}
+    ${showLabel("df")?`<text x="606" y="259" text-anchor="end">${axisText}</text>`:""}</svg>
+    <p class="distribution-key">陰影為${shadedText}。α 從 CV 起算，p 值從 obt 起算。${beyond&&showLabel("observed")?"obt 超出橫軸顯示範圍，箭頭指向右側延伸方向。":""}</p></figure>`;
 }
 function chiReport(d,counts,weights,alpha,context) {
   const m=pearson(counts,weights);
@@ -576,6 +578,7 @@ function buildDistributionTable() {
         +'，右尾 α '+alpha+'，臨界值 '+cutoff+'">'+cutoff+'</button></td>';
     }).join("")+'</tr>').join("")+'</tbody></table>');
 }
+const distributionLabelInputs=[...document.querySelectorAll("[data-dist-label]")];
 function renderDistribution() {
   const df=Number(value("dist-df"));
   const alpha=value("dist-alpha");
@@ -591,13 +594,15 @@ function renderDistribution() {
   }
   const p=chiUpper(stat,df);
   const tail=value("dist-tail");
-  put("dist-chart",chiChart(stat,df,cutoff,Number(alpha),p,{tail}));
+  const hiddenLabels=new Set(distributionLabelInputs.filter(input=>!input.checked).map(input=>input.dataset.distLabel));
+  put("dist-chart",chiChart(stat,df,cutoff,Number(alpha),p,{tail,hiddenLabels}));
   put("dist-metrics",'<div class="metric-grid">'+metric("自由度 ν",df)+metric("右尾 α",fx(alpha,3))
     +metric("臨界值",fx(cutoff))+metric("右尾 p 值",pfx(p))+'</div><p><strong>'
     +status(p,Number(alpha))+'</strong>。以目前 α 評估，觀察值 '+fx(stat,2)
     +(stat>=cutoff?'位於臨界值右側或等於臨界值。':'小於臨界值。')+'</p>');
 }
 buildDistributionTable();
+for(const input of distributionLabelInputs) input.addEventListener("change",renderDistribution);
 for(const id of ["dist-df","dist-alpha","dist-stat","dist-tail"]) $(id).addEventListener("input",renderDistribution);
 $("dist-table").addEventListener("click",event=>{
   const cell=event.target.closest("[data-df]");

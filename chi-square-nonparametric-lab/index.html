@@ -7,8 +7,8 @@
 <meta name="description" content="操作 Pearson 卡方、等級與符號檢定，探索調查範例與六組習作，重現 R 與 Python 結果。">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../time-series-lab/style.css?v=history">
-<link rel="stylesheet" href="style.css?v=chi-null-hypotheses">
-<script defer src="data.js"></script><script defer src="survey-counts.js?v=ct-threshold"></script><script defer src="programs.js"></script><script defer src="stats.js"></script><script defer src="survey-images.js?v=compact"></script><script defer src="rank-methods.js"></script><script defer src="rank-results.js"></script><script defer src="lab.js?v=chi-null-hypotheses"></script>
+<link rel="stylesheet" href="style.css?v=chi-label-controls">
+<script defer src="data.js"></script><script defer src="survey-counts.js?v=ct-threshold"></script><script defer src="programs.js"></script><script defer src="stats.js"></script><script defer src="survey-images.js?v=compact"></script><script defer src="rank-methods.js"></script><script defer src="rank-results.js"></script><script defer src="lab.js?v=chi-label-controls"></script>
 <link rel="stylesheet" href="../assets/lab-return.css"></head>
 <body>
 <header><div class="shell mast"><a class="lab-return" href="../resources.html#statistics-apps">← 返回教學與專案</a><a href="../time-series-lab/">時間序列分析</a></div></header>
@@ -41,6 +41,14 @@
 <label for="dist-alpha">右尾顯著水準 α</label><select id="dist-alpha"><option value=".10">0.100</option><option value=".05" selected>0.050</option><option value=".025">0.025</option><option value=".02">0.020</option><option value=".01">0.010</option><option value=".005">0.005</option><option value=".001">0.001</option></select>
 <label for="dist-stat">觀察統計量 χ²</label><input id="dist-stat" type="number" min="0" max="300" step=".01" value="12.8">
 <label for="dist-tail">陰影顯示</label><select id="dist-tail"><option value="critical">臨界值右側（α）</option><option value="p">觀察值右側（p 值）</option></select>
+<fieldset class="dist-labels"><legend>圖上標示</legend>
+<label><input type="checkbox" data-dist-label="center" checked> 1 − α</label>
+<label><input type="checkbox" data-dist-label="alpha" checked> α</label>
+<label><input type="checkbox" data-dist-label="p" checked> p 值</label>
+<label><input type="checkbox" data-dist-label="critical" checked> 臨界值 CV</label>
+<label><input type="checkbox" data-dist-label="observed" checked> 觀察值 obt</label>
+<label><input type="checkbox" data-dist-label="df" checked> 分配與自由度</label>
+</fieldset>
 </details>
 <article class="card"><h3>卡方機率密度</h3><div id="dist-chart"></div><div id="dist-metrics" aria-live="polite"></div></article>
 </div>
