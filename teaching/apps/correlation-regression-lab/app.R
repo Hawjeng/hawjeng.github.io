@@ -271,8 +271,7 @@ collinearity_venn <- function(j,label,others,r2,tolerance,y_label,other_indices,
   p(tags$small('橘色重疊面積占所選 X 圓的 ',num(100*r2,2),'%；其餘 ',num(100*tolerance,2),'% 為允差。上方淡色網底為 Y，Y 的重疊僅作示意。超過兩個解釋欄時，右圓合併表示其餘解釋欄。')))
 }
 
-display_collinearity <- function(fit,labels){
- v<-vif_table(fit)
+display_collinearity <- function(v,labels){
  if(is.null(v))return(NULL)
  names_x<-unname(labels[v$變數])
  auxiliary_r2<-1-v$允差
@@ -331,6 +330,7 @@ display_result <- function(analysis, extra=NULL, book=FALSE, section="all", fit=
  n<-nobs(fit)
  k<-unname(f[2])
  residual_df<-unname(f[3])
+ f_critical<-qf(.95,k,residual_df)
  sse<-deviance(fit)
  ssr<-sum((fitted(fit)-mean(d$y))^2)
  sst<-ssr+sse
@@ -344,7 +344,7 @@ display_result <- function(analysis, extra=NULL, book=FALSE, section="all", fit=
    tags$li('調整後 R² = 1 − [SS',tags$sub('error'),' ÷ (n − k − 1)] ÷ [SS',tags$sub('total'),' ÷ (n − 1)]。',
     '代入得 1 − (',num(sse),' ÷ ',residual_df,') ÷ (',num(sst),' ÷ ',n-1L,') ≈ ',num(s$adj.r.squared),'。k = ',k,'，為模型的解釋欄數。'))),
   h4('R² 的整體 F 檢定'),
-  p('F(',f[2],', ',f[3],') = ',num(f[1]),'｜p = ',format.pval(p_model,digits=4)),
+  p('F(',f[2],', ',f[3],') = ',num(f[1]),'｜Fcv = ',num(f_critical),'｜p = ',format.pval(p_model,digits=4)),
   tags$details(tags$summary('查看 F 檢定的計算過程'),tags$ol(
    tags$li('分子自由度 = k = ',k,'。分母自由度 = n − k − 1 = ',n,' − ',k,' − 1 = ',residual_df,'。'),
    tags$li('迴歸均方 MSR = SS',tags$sub('reg'),' ÷ k = ',num(ssr),' ÷ ',k,' ≈ ',num(msr),'。殘差均方 MSE = SS',tags$sub('error'),' ÷ (n − k − 1) = ',
@@ -358,15 +358,19 @@ display_result <- function(analysis, extra=NULL, book=FALSE, section="all", fit=
   div(class='anova-table',show_table(data.frame(變異來源=c('迴歸','殘差','總計'),
    平方和=num(c(ssr,sse,sst)),自由度=c(k,residual_df,n-1L),
    均方=num(c(msr,mse,sst/(n-1L))),F=c(num(f[1]),'—','—'),
-   Fcv=c(num(qf(.95,k,residual_df)),'—','—'),
+   Fcv=c(num(f_critical),'—','—'),
    p=c(format.pval(p_model,digits=4),'—','—'),check.names=FALSE))))
  coef <- s$coefficients
  p_coef<-coef[,4]
  stars<-significance_stars(p_coef)
  ci <- confint(fit)
  standardized_b<-coef[-1,1]*vapply(d[-1],sd,numeric(1))/sd(d$y)
+ v<-vif_table(fit)
+ tolerance<-if(is.null(v))1 else v$允差
+ vif<-if(is.null(v))1 else v$VIF
  t <- data.frame(變數=c('截距',unname(labels[-1])),b=num(coef[,1]),顯著性=stars,SE=num(coef[,2]),t=num(coef[,3]),
-  p=format.pval(coef[,4],digits=4),`b′`=c('—',num(standardized_b)),下限=num(ci[,1]),上限=num(ci[,2]),check.names=FALSE)
+  p=format.pval(coef[,4],digits=4),`b′`=c('—',num(standardized_b)),下限=num(ci[,1]),上限=num(ci[,2]),
+  允差=c('—',num(tolerance)),VIF=c('—',num(vif)),check.names=FALSE)
  tagList(if(section=='all')overview,anova_table,
   if(book||section=='details')h4('迴歸係數、雙尾 t 檢定與 95% 信賴區間'),
   div(class='coefficient-table',
@@ -379,7 +383,7 @@ display_result <- function(analysis, extra=NULL, book=FALSE, section="all", fit=
    p(tags$small('α = .05；藍色為雙尾拒絕區，橘色為觀察 t 對應的雙尾 p 面積，紅線為觀察 t。各圖下方另以係數原始尺度呈現 95% 信賴區間。')),
    div(class='coefficient-inference-grid',lapply(seq_len(nrow(coef)),function(i)
     coefficient_inference_plot(i-1L,t$變數[i],coef[i,1],coef[i,2],coef[i,3],coef[i,4],ci[i,],residual_df)))),
-  display_collinearity(fit,labels),
+  display_collinearity(v,labels),
   if(!is.null(extra))extra)
 }
 shade_quadrants <- function(x,y,limits){
