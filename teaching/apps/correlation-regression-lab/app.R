@@ -73,6 +73,9 @@ display_correlation_matrix <- function(analysis){
 }
 diagnostic_data <- function(a){
  fit<-fit_design(a$data)
+ residual<-unname(residuals(fit))
+ residual_sd<-sd(residual)
+ excel_standardized<-if(residual_sd>0)residual/residual_sd else rep(NA_real_,length(residual))
  external<-suppressWarnings(rstudent(fit))
  df<-df.residual(fit)-1L
  p<-rep(NA_real_,nrow(a$data))
@@ -82,7 +85,8 @@ diagnostic_data <- function(a){
  }
  adjusted<-p.adjust(p,method='bonferroni')
  data.frame(編號=a$observation,觀察值=a$data$y,預測值=unname(fitted(fit)),
-  殘差=unname(residuals(fit)),標準化殘差=unname(rstandard(fit)),
+  殘差=residual,標準化殘差=unname(rstandard(fit)),
+  `Excel 標準化殘差`=excel_standardized,
   外部學生化殘差=unname(external),自由度=if(df>0L)df else NA_integer_,
   p=unname(p),校正後p=unname(adjusted),
   顯著異常=ifelse(is.na(adjusted),'—',ifelse(adjusted<.05,'是','否')),check.names=FALSE)
@@ -876,8 +880,11 @@ server <- function(input,output,session){
    if(get_analysis()$kind %in% c('cor','pb'))return(NULL)
    d<-diagnostics()
    for(column in c('觀察值','預測值','殘差','標準化殘差','外部學生化殘差'))d[[column]]<-num(d[[column]])
+   excel_residual<-d[['Excel 標準化殘差']]
+   d[['Excel 標準化殘差']]<-ifelse(is.na(excel_residual),'—',num(excel_residual))
    for(column in c('p','校正後p'))d[[column]]<-ifelse(is.na(d[[column]]),'—',format.pval(d[[column]],digits=4))
    tags$details(tags$summary('逐筆殘差診斷'),
+    p('Excel 標準化殘差以全體殘差的樣本標準差為共同分母。標準化殘差以模型的殘差標準誤乘上 √(1 − hᵢᵢ) 為分母，其中 hᵢᵢ 是該筆的槓桿值。'),
     p('逐筆雙尾檢定使用外部學生化殘差。Bonferroni 校正後 p < .05 標為顯著異常。'),
     downloadButton(paste0(id,'_residual_csv'),'下載殘差 CSV'),
     show_table(d))
