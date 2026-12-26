@@ -141,8 +141,9 @@ def book_card(b, include_resources=True):
 
 def paper_row(p, full=True):
     authors = p['authors'] if full else re.split('[,、;]',p['authors'])[0]+'等 · 邱皓政共同作者' if not p['authors'].startswith('邱皓政') else p['authors']
-    doi = f'<p class="paper-citation">DOI: {E(p["doi"])}</p>' if full else ''
-    return f'''<article class="paper-row" data-category="{E(p['topic'])}"><div class="paper-year">{p['year']}</div><div><h3><a href="{url(p['url'])}" target="_blank" rel="noopener noreferrer">{E(p['title'])}</a></h3><p class="paper-authors">{E(authors)}</p><p class="paper-journal">{E(p['journal'])}</p><p class="paper-topic">{E(p['summary'])}</p>{doi}</div>{ext('https://doi.org/'+p['doi'],'閱讀論文')}</article>'''
+    doi = f'<p class="paper-citation">DOI: {E(p["doi"])}</p>' if full and p.get("doi") else ''
+    reading_url = p["url"] if p.get("linkLabel") or not p.get("doi") else "https://doi.org/" + p["doi"]
+    return f'''<article class="paper-row" data-category="{E(p['topic'])}"><div class="paper-year">{p['year']}</div><div><h3><a href="{url(p['url'])}" target="_blank" rel="noopener noreferrer">{E(p['title'])}</a></h3><p class="paper-authors">{E(authors)}</p><p class="paper-journal">{E(p['journal'])}</p><p class="paper-topic">{E(p['summary'])}</p>{doi}</div>{ext(reading_url,p.get('linkLabel','閱讀論文'))}</article>'''
 
 def focus_cards():
     return ''.join(f'<article class="research-card"><span class="number">0{i}</span><h3>{E(t)}</h3><span class="research-en" lang="en">{E(en)}</span><p>{E(text)}</p></article>' for i,(t,en,text) in enumerate(FOCI,1))
@@ -208,7 +209,7 @@ def books_page():
 def research_page():
     body = heading('Research','研究','Psychometrics & quantitative methods','關注測量、模型與推論，也關注它們如何回答教育、發展與組織中的實際問題。')
     body += '<section class="section research-band"><div class="container"><div class="research-grid">'+focus_cards()+'</div></div></section>'
-    body += '<div class="container"><section class="section" id="publications">'+section_heading('Selected publications','精選期刊論文',subtitle='依刊行年份排列，保留完整題名、作者與 DOI。')+toolbar(list(dict.fromkeys(p['topic'] for p in P['papers'])),'篇論文','題名、作者、年份或研究主題')+'<div class="papers-list">'+''.join(paper_row(p) for p in P['papers'])+'</div><p id="empty-results" class="empty-results" hidden>沒有符合的論文，請更換關鍵字或選擇「全部」。</p><p class="source-note">這是精選研究清單；更完整的論文與研究計畫紀錄，請參閱 '+ext(S['cv'],'完整履歷','')+'。作者順序依原出版資訊保留。</p></section>'
+    body += '<div class="container"><section class="section" id="publications">'+section_heading('Selected publications','精選期刊論文',subtitle='依刊行年份排列，列出完整題名、作者與出版資訊。')+toolbar(list(dict.fromkeys(p['topic'] for p in P['papers'])),'篇論文','題名、作者、年份或研究主題')+'<div class="papers-list">'+''.join(paper_row(p) for p in P['papers'])+'</div><p id="empty-results" class="empty-results" hidden>沒有符合的論文，請更換關鍵字或選擇「全部」。</p><p class="source-note">這是精選研究清單；更完整的論文與研究計畫紀錄，請參閱 '+ext(S['cv'],'完整履歷','')+'。作者順序依原出版資訊保留。</p></section>'
     body += '<section class="section">'+section_heading('Academic exchange','近期交流主題',subtitle='2026 年履歷所列的講座與工作坊。')+'<div class="talks-grid">'+''.join(f'<article class="talk-card"><p class="talk-date">{E(t["date"])}</p><h3>{E(t["title"])}</h3><p>{E(t["event"])}</p>{ext(t["url"],"履歷紀錄","")}</article>' for t in P['talks'])+'</div></section></div>'
     return page('research.html','研究領域與近期論文','心理計量、結構方程、多層次、縱貫與混合模式研究。精選2025–2026近期論文、DOI與學術交流紀錄。',body)
 

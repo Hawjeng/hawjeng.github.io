@@ -29,13 +29,26 @@
     {"period":"2015.08–2017.07","title":"副總務長","institution":"國立臺灣師範大學總務處","detail":"","detailEn":"Associate Vice President for General Affairs, National Taiwan Normal University","source":"https://web.ntnu.edu.tw/~hawjeng/hawjengvita.pdf"},
     {"period":"2013.02–2015.07","title":"組長","institution":"國立臺灣師範大學進修推廣學院","detail":"","detailEn":"Section Chief, School of Continuing Education, National Taiwan Normal University","source":"https://web.ntnu.edu.tw/~hawjeng/hawjengvita.pdf"},
     {"period":"2011.08–2012.07","title":"組長","institution":"國立臺灣師範大學教學發展中心","detail":"","detailEn":"Section Chief, Center for Teaching and Learning Development, National Taiwan Normal University","source":"https://web.ntnu.edu.tw/~hawjeng/hawjengvita.pdf"},
+    {"period":"2026–","title":"監事","institution":"臺灣統計方法學學會","detail":"","detailEn":"Supervisor, Taiwanese Association of Statistical Methodology","source":"https://web.ntnu.edu.tw/~hawjeng/hawjengvita.pdf"},
     {"period":"2024–2025","title":"理事長","institution":"臺灣統計方法學學會","detail":"曾於 2005–2006 年擔任理事長","detailEn":"President, Taiwanese Association of Statistical Methodology (also served in 2005–2006)","source":"https://web.ntnu.edu.tw/~hawjeng/hawjengvita.pdf"},
     {"period":"2020–2024","title":"理事","institution":"臺灣校務研究專業協會","detail":"2018–2020 年任副秘書長","detailEn":"Board Member, Taiwanese Association of Institutional Research (Deputy Secretary-General, 2018–2020)","source":"https://web.ntnu.edu.tw/~hawjeng/hawjengvita.pdf"},
-    {"period":"2007–2014、現任","title":"理事","institution":"中國測驗學會","detail":"","detailEn":"Board Member, Chinese Association of Psychology Testing","source":"https://web.ntnu.edu.tw/~hawjeng/hawjengvita.pdf"},
+    {"period":"2027–","title":"監事","institution":"中國測驗學會","detail":"","detailEn":"Supervisor, Chinese Association of Psychology Testing","source":"https://web.ntnu.edu.tw/~hawjeng/hawjengvita.pdf"},
+    {"period":"2007–2026","title":"理事","institution":"中國測驗學會","detail":"","detailEn":"Board Member, Chinese Association of Psychology Testing","source":"https://web.ntnu.edu.tw/~hawjeng/hawjengvita.pdf"},
     {"period":"2005–2006","title":"常務理事","institution":"中國測驗學會","detail":"","detailEn":"Executive Board Member, Chinese Association of Psychology Testing","source":"https://web.ntnu.edu.tw/~hawjeng/hawjengvita.pdf"},
     {"period":"2003–2004","title":"秘書長","institution":"臺灣心理學會","detail":"","detailEn":"Secretary-General, Taiwanese Psychological Association","source":"https://web.ntnu.edu.tw/~hawjeng/hawjengvita.pdf"}
   ],
   "papers": [
+    {
+      "year":2026,
+      "title":"失衡的天平？論理擔責與工具效率張力下的學術 AI 泡沫發展與治理策略探析",
+      "authors":"邱皓政",
+      "journal":"教育科學研究期刊，71(4)，1–30",
+      "doi":"10.6209/JORIES.202612_71(4).0001",
+      "url":"https://www.ba.ntnu.edu.tw/%E9%82%B1%E7%9A%93%E6%94%BF",
+      "linkLabel":"論文資訊",
+      "topic":"研究方法",
+      "summary":"探討學術 AI 發展中論理擔責與工具效率的張力及其治理策略。"
+    },
     {
       "year":2026,
       "title":"Bidirectional associations between smart device use and body mass index among children aged 3 to 5 years: a longitudinal study",
@@ -125,6 +138,15 @@
       "url":"https://scholar.lib.ntnu.edu.tw/en/publications/purpose-trajectories-during-middle-adolescence-the-roles-of-famil/",
       "topic":"教育與職涯",
       "summary":"追蹤臺灣技職高中學生的目的感發展，分析家庭、教師與同儕支持的角色。"
+    },
+    {
+      "year":2022,
+      "title":"選其所愛、愛其所選？以自我決定與成就目標導向理論探討學習投入與就學滿意度的跨時點影響",
+      "authors":"廖珮妏、邱皓政",
+      "journal":"修平學報，43，101–132",
+      "url":"https://www.airitilibrary.com/Article/Detail?DocID=18172954-202203-202209050009-202209050009-101-131",
+      "topic":"教育發展",
+      "summary":"以自我決定與成就目標導向理論，探討學習投入與就學滿意度的跨時點關係。"
     },
     {
       "year":2021,
